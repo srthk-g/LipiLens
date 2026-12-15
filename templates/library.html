@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Verse Library — LipiLens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row align-items-center mb-4">
+    <div class="col-lg-8">
+      <h1 class="h2 fw-bold" style="color: var(--brand-navy);">Sanskrit Verse Library</h1>
+      <p class="text-muted mb-0">
+        Browse and search curated classical verses with verified translations, source attributions, and prosody metrics.
+      </p>
+    </div>
+    <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+      <div class="form-check form-switch d-inline-block text-start">
+        <input class="form-check-input" type="checkbox" id="filter-bookmarks-only">
+        <label class="form-check-label fw-semibold" for="filter-bookmarks-only">Show Saved Bookmarks Only</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Controls -->
+  <div class="card card-lipilens p-3 mb-4">
+    <form method="GET" action="{{ url_for('library') }}" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input 
+          type="text" 
+          name="q" 
+          value="{{ search_query }}" 
+          class="form-control" 
+          placeholder="Search by Sanskrit text, word, source, or translation...">
+      </div>
+      <div class="col-md-3">
+        <select name="topic" class="form-select">
+          <option value="">All Topics</option>
+          {% for t in topics %}
+            <option value="{{ t }}" {% if selected_topic == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="meter" class="form-select">
+          <option value="">All Meters</option>
+          {% for m in meters %}
+            <option value="{{ m }}" {% if selected_meter == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-gold w-100">Filter</button>
+        {% if search_query or selected_topic or selected_meter %}
+          <a href="{{ url_for('library') }}" class="btn btn-outline-secondary" title="Clear Filters">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Verses Grid -->
+  {% if verses %}
+    <div class="row g-4">
+      {% for v in verses %}
+      <div class="col-md-6 col-lg-6 verse-card-item" data-verse-id="{{ v.id }}">
+        <div class="card card-lipilens p-4 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-light text-dark border">{{ v.source_title }} • {{ v.reference }}</span>
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ v.meter }}</span>
+            </div>
+            <p class="sanskrit-text fs-5 fw-bold mb-3" style="color: var(--brand-navy);">
+              {{ v.text_sanskrit }}
+            </p>
+            <p class="text-muted small mb-3">
+              {{ v.translation }}
+            </p>
+          </div>
+          <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-2">
+            <span class="badge bg-secondary-subtle text-secondary border">{{ v.topic }}</span>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-secondary bookmark-btn" data-verse-id="{{ v.id }}" title="Save Bookmark">
+                <span class="bookmark-label">Save</span>
+              </button>
+              <a href="{{ url_for('verse_detail', verse_id=v.id) }}" class="btn btn-sm btn-gold">
+                View Analysis &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card card-lipilens p-5 text-center my-4">
+      <h4 class="text-muted mb-2">No matching verses found</h4>
+      <p class="small text-muted mb-3">Try adjusting your search terms or clearing the selected filters.</p>
+      <div>
+        <a href="{{ url_for('library') }}" class="btn btn-sm btn-gold">Reset Search Filters</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

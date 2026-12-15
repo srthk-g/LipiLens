@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Results — LipiLens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Top Navigation & Action Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <a href="{{ url_for('analyze') }}" class="btn btn-sm btn-outline-secondary mb-2">&larr; Back to Input</a>
+      <h1 class="h2 fw-bold mb-0" style="color: var(--brand-navy);">Sanskrit Analysis Results</h1>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <!-- Export Forms -->
+      <form method="POST" action="{{ url_for('export_analysis', format_type='txt') }}" class="d-inline">
+        <input type="hidden" name="analysis_data" value="{{ result|tojson|forceescape }}">
+        <button type="submit" class="btn btn-sm btn-outline-navy">
+          Download .TXT
+        </button>
+      </form>
+      <form method="POST" action="{{ url_for('export_analysis', format_type='json') }}" class="d-inline">
+        <input type="hidden" name="analysis_data" value="{{ result|tojson|forceescape }}">
+        <button type="submit" class="btn btn-sm btn-outline-navy">
+          Export JSON
+        </button>
+      </form>
+      {% if result.verse_id %}
+      <span class="badge bg-success-subtle text-success border border-success-subtle py-2 px-3 rounded-pill d-inline-flex align-items-center gap-1">
+        ✓ Saved in Library (ID: {{ result.verse_id }})
+      </span>
+      <button class="btn btn-sm btn-outline-secondary bookmark-btn" data-verse-id="{{ result.verse_id }}">
+        <span class="bookmark-label">Bookmark</span>
+      </button>
+      {% elif result.success %}
+      <button type="button" id="save-external-verse-btn" class="btn btn-sm btn-gold">
+        Save to Library
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- AI Error & Retry Alert (if AI failed) -->
+  {% if not result.success %}
+  <div class="alert alert-danger border-danger p-3 mb-4 shadow-sm">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h5 class="alert-heading fw-bold mb-1">
+          Analysis Could Not Be Completed
+        </h5>
+        <p class="mb-0 small text-danger-emphasis">
+          {{ result.error }}
+        </p>
+        {% if result.error_type == 'model_high_demand' %}
+        <div class="small mt-2 text-muted">
+          <strong>Tip:</strong> The analysis service is currently experiencing high demand. Please click <strong>Retry Analysis</strong> below.
+        </div>
+        {% elif result.error_type == 'quota_exhausted' %}
+        <div class="small mt-2 text-muted">
+          <strong>Tip:</strong> The service request quota limit was reached. Please try again shortly.
+        </div>
+        {% endif %}
+      </div>
+      <div class="d-flex gap-2">
+        {% if result.allow_retry %}
+        <form method="POST" action="{{ url_for('analyze') }}" class="d-inline">
+          <input type="hidden" name="sanskrit_text" value="{{ result.input_text }}">
+          <button type="submit" class="btn btn-danger btn-sm px-3">
+            ↻ Retry Analysis
+          </button>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('analyze') }}" class="btn btn-outline-secondary btn-sm">
+          &larr; Edit Input
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Status & Provenance Banner -->
+  <div class="card card-lipilens p-3 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <span class="fw-semibold">Analysis Status:</span>
+        {% if not result.success %}
+          <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-2 rounded-pill">Service Error</span>
+        {% elif result.analysis_status == 'Curated entry' %}
+          <span class="badge badge-curated px-3 py-2 rounded-pill">Curated Entry (Verified Source)</span>
+        {% elif 'Saved' in result.analysis_status %}
+          <span class="badge bg-info-subtle text-info-emphasis border border-info px-3 py-2 rounded-pill">Saved Library Entry</span>
+        {% elif 'AI-assisted' in result.analysis_status or 'External' in result.analysis_status %}
+          <span class="badge bg-info-subtle text-info-emphasis border border-info px-3 py-2 rounded-pill">Complete Analysis</span>
+        {% elif result.analysis_status == 'Rule-based result' %}
+          <span class="badge badge-rule px-3 py-2 rounded-pill">Rule-based Prosody Result</span>
+        {% elif result.analysis_status == 'Partial analysis' %}
+          <span class="badge badge-partial px-3 py-2 rounded-pill">Partial Analysis</span>
+        {% else %}
+          <span class="badge badge-unknown px-3 py-2 rounded-pill">{{ result.analysis_status }}</span>
+        {% endif %}
+      </div>
+      <div class="text-muted small">
+        <strong>Source:</strong> {{ result.source_title }} {% if result.reference and result.reference != 'User-supplied or unindexed verse' %}({{ result.reference }}){% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Save to Library Alert if saved -->
+  <div id="save-verse-alert" class="alert alert-success d-none mb-4" role="alert"></div>
+
+  <div class="row g-4">
+    <!-- Left Column: Sanskrit Text & Translations -->
+    <div class="col-lg-7">
+      <!-- Sanskrit Text & Transliteration Card -->
+      <div class="card card-lipilens p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0" style="color: var(--brand-navy);">Sanskrit Text</h5>
+          {% if result.transliteration %}
+            <button class="btn btn-sm btn-link text-decoration-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#transliterationCollapse" aria-expanded="false">
+              Toggle IAST Transliteration
+            </button>
+          {% endif %}
+        </div>
+        <div class="p-3 bg-light rounded border mb-2">
+          <p class="sanskrit-text sanskrit-large mb-0 text-center">
+            {{ result.input_text }}
+          </p>
+        </div>
+
+        {% if result.transliteration %}
+        <div class="collapse show mt-2" id="transliterationCollapse">
+          <div class="p-2 px-3 bg-white border rounded text-center text-muted fst-italic small">
+            {{ result.transliteration }}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- English Translation & Explanation Card -->
+      <div class="card card-lipilens p-4 mb-4">
+        <h5 class="fw-bold mb-2" style="color: var(--brand-navy);">English Translation</h5>
+        {% if not result.success %}
+          <div class="alert alert-light border small text-muted mb-0">
+            <strong>Translation Unavailable:</strong> Could not complete automated translation due to service error. Click <strong>Retry Analysis</strong> above to try again.
+          </div>
+        {% elif result.is_curated or ('AI' in result.analysis_status) or ('Saved AI' in result.analysis_status) or result.translation %}
+          <blockquote class="blockquote fs-6 text-dark border-start border-4 border-warning ps-3 my-3">
+            {{ result.translation }}
+          </blockquote>
+          {% if result.translation_source and 'Google Gemini' not in result.translation_source and 'AI Generated' not in result.translation_source and 'OpenAI' not in result.translation_source %}
+            <p class="small text-muted mb-3"><strong>Attribution:</strong> {{ result.translation_source }}</p>
+          {% endif %}
+          {% if result.explanation %}
+          <div class="mt-3">
+            <h6 class="fw-bold text-secondary mb-1">Contextual Explanation</h6>
+            <p class="text-muted small mb-0">{{ result.explanation }}</p>
+          </div>
+          {% endif %}
+        {% else %}
+          <div class="alert alert-light border small text-muted mb-0">
+            <strong>No Verified Translation in Local Database:</strong> {{ result.translation }}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Word-by-Word Breakdown Card -->
+      <div class="card card-lipilens p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0" style="color: var(--brand-navy);">Word-by-Word Breakdown</h5>
+          <span class="badge bg-secondary">{{ result.words|length }} words</span>
+        </div>
+
+        {% if result.words %}
+        <div class="table-responsive">
+          <table class="table table-lipilens table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th style="width: 25%;">Word (पद)</th>
+                <th style="width: 45%;">Meaning</th>
+                <th style="width: 30%;">Grammatical Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for w in result.words %}
+              <tr>
+                <td class="sanskrit-text fw-bold fs-6">
+                  {{ w.word }}
+                  {% if w.transliteration %}
+                    <div class="text-muted fw-normal fst-italic small" style="font-size: 0.72rem;">{{ w.transliteration }}</div>
+                  {% endif %}
+                </td>
+                <td class="small">
+                  {{ w.meaning }}
+                  {% if w.status == 'curated' %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle ms-1" style="font-size: 0.65rem;">Curated</span>
+                  {% elif w.status == 'unrecorded' %}
+                    <span class="badge bg-light text-muted border ms-1" style="font-size: 0.65rem;">Unrecorded</span>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">
+                  {{ w.grammar_note or '—' }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="text-muted small mb-0">
+            {% if not result.success %}
+              Word-by-word analysis could not be generated due to service error. Click <strong>Retry Analysis</strong> above.
+            {% else %}
+              No individual words could be segmented.
+            {% endif %}
+          </p>
+        {% endif %}
+      </div>
+
+      <!-- Grammatical Observations (if available) -->
+      {% if result.grammatical_observations %}
+      <div class="card card-lipilens p-4 mb-4">
+        <h5 class="fw-bold mb-2" style="color: var(--brand-navy);">Grammatical Observations</h5>
+        <p class="small text-muted mb-0">{{ result.grammatical_observations }}</p>
+      </div>
+      {% endif %}
+
+      <!-- Literary Observations -->
+      <div class="card card-lipilens p-4 mb-4">
+        <h5 class="fw-bold mb-2" style="color: var(--brand-navy);">Literary Observations</h5>
+        <p class="small text-muted mb-0">{{ result.literary_observations or 'None recorded.' }}</p>
+      </div>
+
+      <!-- Uncertainty & Verification Notes -->
+      {% if result.uncertainty_notes %}
+        {% set clean_notes = result.uncertainty_notes|replace('AI-generated analysis. Verify against scholarly editions.', 'Standard interpretation. Cross-reference with critical editions if analyzing variant recensions.')|replace('AI-generated analysis', 'Automated analysis')|replace('AI-generated', 'Automated')|replace('Google Gemini', 'Linguistic engine') %}
+        {% if clean_notes and clean_notes.strip() and clean_notes.strip() != 'None' and clean_notes.strip() != 'None.' %}
+        <div class="card card-lipilens p-4 border-warning-subtle" style="background-color: #fffdf5;">
+          <h6 class="fw-bold text-dark mb-1">Uncertainty & Verification Notes</h6>
+          <p class="small text-muted mb-0">{{ clean_notes }}</p>
+        </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- Right Column: Chandas & Interactive Syllable Visualizer -->
+    <div class="col-lg-5">
+      <div class="card card-lipilens p-4 prosody-sticky-panel">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="fw-bold mb-0" style="color: var(--brand-navy);">Prosody & Meter (छन्दस्)</h5>
+          <span class="badge bg-warning text-dark">{{ result.meter_name }}</span>
+        </div>
+        <p class="small text-muted mb-3">
+          Rule-based analysis based on classical Sanskrit prosody (Pingala's Chandas Shastra).
+        </p>
+
+        <!-- Metric Summary -->
+        <div class="row g-2 mb-3 text-center">
+          <div class="col-6">
+            <div class="p-2 border rounded bg-light">
+              <div class="fs-4 fw-bold text-dark">{{ result.chandas.total_syllables }}</div>
+              <div class="small text-muted" style="font-size: 0.75rem;">Total Syllables (अक्षराणि)</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 border rounded bg-light">
+              <div class="fs-4 fw-bold text-dark">{{ result.chandas.padas|length }}</div>
+              <div class="small text-muted" style="font-size: 0.75rem;">Quarters / Lines (पादाः)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Meter Explanation -->
+        <div class="alert alert-light border small text-muted mb-3">
+          {{ result.chandas.explanation }}
+        </div>
+
+        <!-- Interactive Syllable Visualizer -->
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold text-secondary mb-0">Interactive Syllables</h6>
+            <div class="small">
+              <span class="badge laghu-badge" style="background-color: var(--laghu-bg); color: var(--laghu-text); border: 1px solid var(--laghu-border);">˘ Laghu (Light)</span>
+              <span class="badge guru-badge ms-1" style="background-color: var(--guru-bg); color: var(--guru-text); border: 1px solid var(--guru-border);">¯ Guru (Heavy)</span>
+            </div>
+          </div>
+          <p class="small text-muted" style="font-size: 0.8rem;">
+            Click any syllable below to inspect its classification rule.
+          </p>
+
+          <!-- Render Padas -->
+          {% for pada in result.chandas.padas %}
+          <div class="visualizer-pada">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small text-secondary">Pada {{ pada.index }}</span>
+              <span class="badge bg-light text-dark border">{{ pada.syllable_count }} syllables</span>
+            </div>
+            <div class="d-flex flex-wrap">
+              {% for s in pada.syllables %}
+              <div 
+                class="syllable-badge {% if s.weight == 'Guru' %}guru{% else %}laghu{% endif %}" 
+                role="button"
+                tabindex="0"
+                data-text="{{ s.text }}"
+                data-weight="{{ s.weight }}"
+                data-symbol="{{ s.symbol }}"
+                data-rule="{{ s.rule_applied }}"
+                title="Click for rule explanation">
+                <span class="syllable-text sanskrit-text">{{ s.text }}</span>
+                <span class="syllable-meta">{{ s.symbol }} {{ s.weight[0] }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Prosody Legend -->
+        <div class="border-top pt-3 small text-muted">
+          <strong>Prosody Rules Applied:</strong>
+          <ul class="mb-0 ps-3 mt-1" style="font-size: 0.78rem;">
+            <li><strong>Laghu (ल / ˘):</strong> Short vowels (अ, इ, उ, ऋ, ऌ).</li>
+            <li><strong>Guru (ग / ¯):</strong> Long vowels (आ, ई, ऊ, ए, ऐ, ओ, औ) or short vowels followed by Anusvara (ं), Visarga (ः), or conjunct consonants (संयोगपर).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Syllable Detail Modal -->
+<div class="modal fade" id="syllableDetailModal" tabindex="-1" aria-labelledby="syllableDetailModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="syllableDetailModalLabel">Syllable Prosody Inspection</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <div id="modal-syllable-text" class="sanskrit-text display-4 fw-bold mb-2"></div>
+        <div class="mb-3">
+          <span id="modal-syllable-weight" class="badge"></span>
+          <span id="modal-syllable-symbol" class="ms-2 small text-muted"></span>
+        </div>
+        <div class="card p-3 bg-light border text-start">
+          <div class="fw-semibold small text-secondary mb-1">Prosody Rule Applied:</div>
+          <div id="modal-syllable-rule" class="small text-dark"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/visualizer.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const saveBtn = document.getElementById('save-external-verse-btn');
+    const saveAlert = document.getElementById('save-verse-alert');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', () => {
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            const payload = {
+                sanskrit_text: {{ result.input_text|tojson }},
+                source_title: {{ result.source_title|tojson }},
+                reference: {{ result.reference|tojson }},
+                translation: {{ result.translation|tojson }},
+                explanation: {{ result.explanation|tojson }},
+                meter: {{ result.meter_name|tojson }},
+                topic: {{ result.topic|tojson }},
+                translation_source: {{ result.translation_source|tojson }},
+                words: {{ result.words|tojson }}
+            };
+
+            fetch('/api/save-verse', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    saveBtn.textContent = 'Saved to Library ✓';
+                    saveBtn.className = 'btn btn-sm btn-success';
+                    if (saveAlert) {
+                        saveAlert.innerHTML = `<strong>Success!</strong> Verse saved to library (ID: ${data.verse_id}). You can view it in the <a href="/verse/${data.verse_id}" class="alert-link">Verse Library</a>.`;
+                        saveAlert.classList.remove('d-none');
+                    }
+                } else {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save to Library';
+                    alert('Could not save verse: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save to Library';
+                alert('Request failed: ' + err.message);
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

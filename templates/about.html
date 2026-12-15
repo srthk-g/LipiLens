@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}About & Setup — LipiLens{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="mb-4">
+        <h1 class="h2 fw-bold" style="color: var(--brand-navy); font-family: 'Cinzel', serif;">About LipiLens</h1>
+        <p class="lead text-muted">
+          A platform for digitizing, deciphering, and studying classical Sanskrit literature.
+        </p>
+      </div>
+
+      <!-- Project Mission -->
+      <div class="card card-lipilens p-4 mb-4">
+        <h4 class="fw-bold mb-3" style="color: var(--brand-navy);">Project Overview & Goals</h4>
+        <p>
+          Sanskrit literature holds immense cultural and philosophical value, preserved in millions of manuscripts, printed editions, and epigraphical records. However, digitizing and studying these texts poses distinct challenges:
+        </p>
+        <ul>
+          <li><strong>Orthographic Complexity:</strong> Devanagari script features complex conjunct consonants (संयुक्ताक्षराणि), vowel diacritics (मात्राः), and virama (हलन्तः), which make OCR prone to subtle recognition errors.</li>
+          <li><strong>Sandhi and Samasa:</strong> Sanskrit words routinely merge phonetic boundaries, meaning space-delimited tokenizers cannot reliably decompose compound words without contextual parsing.</li>
+          <li><strong>Prosodic Structure:</strong> Verses follow intricate metrical systems (Chandas) governed by syllabic weight rather than arbitrary word counts.</li>
+        </ul>
+        <p class="mb-0">
+          LipiLens bridges this gap by offering a transparent workflow: users upload scans, inspect and edit OCR drafts, and explore verified translations, word breakdowns, and rule-based meter analysis.
+        </p>
+      </div>
+
+      <!-- Tesseract Setup Instructions -->
+      <div id="ocr-setup" class="card card-lipilens p-4 mb-4 border-warning">
+        <h4 class="fw-bold mb-3" style="color: var(--brand-navy);">Tesseract OCR Installation & Configuration</h4>
+        <p class="small text-muted mb-3">
+          LipiLens utilizes the open-source <strong>Tesseract OCR</strong> engine via <code>pytesseract</code>. Tesseract is a system executable. If it is not installed on your machine, manual text analysis remains fully functional, but optical recognition requires local setup.
+        </p>
+
+        <!-- Windows Setup -->
+        <div class="border rounded p-3 mb-3 bg-light">
+          <h6 class="fw-bold text-dark">Windows Setup Instructions:</h6>
+          <ol class="small mb-2 ps-3">
+            <li>Download the official Windows installer from UB-Mannheim: <br>
+              <a href="https://github.com/UB-Mannheim/tesseract/wiki" target="_blank" rel="noopener" class="fw-semibold">https://github.com/UB-Mannheim/tesseract/wiki</a>
+            </li>
+            <li>Run the installer. On the <strong>"Choose Components"</strong> screen:
+              <ul>
+                <li>Expand <strong>"Additional script data (download)"</strong> and check <strong>Devanagari script</strong>.</li>
+                <li>Expand <strong>"Additional language data (download)"</strong> and check <strong>Hindi (hin)</strong> and <strong>Sanskrit (san)</strong>.</li>
+              </ul>
+            </li>
+            <li>Complete the installation (the default path is <code>C:\Program Files\Tesseract-OCR\tesseract.exe</code>).</li>
+            <li>Ensure <code>C:\Program Files\Tesseract-OCR</code> is added to your Windows system <code>PATH</code> environment variable, or set the variable:
+              <pre class="bg-dark text-white p-2 rounded mt-1 mb-1"><code>$env:TESSERACT_CMD = "C:\Program Files\Tesseract-OCR\tesseract.exe"</code></pre>
+            </li>
+            <li>Verify installation in PowerShell:
+              <pre class="bg-dark text-white p-2 rounded mt-1 mb-0"><code>tesseract --version
+tesseract --list-langs</code></pre>
+            </li>
+          </ol>
+        </div>
+
+        <!-- Linux / macOS Setup -->
+        <div class="row g-2">
+          <div class="col-md-6">
+            <div class="border rounded p-3 bg-light h-100">
+              <h6 class="fw-bold text-dark">Ubuntu / Debian:</h6>
+              <pre class="bg-dark text-white p-2 rounded small mb-0"><code>sudo apt-get update
+sudo apt-get install -y tesseract-ocr tesseract-ocr-hin tesseract-ocr-san</code></pre>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded p-3 bg-light h-100">
+              <h6 class="fw-bold text-dark">macOS (Homebrew):</h6>
+              <pre class="bg-dark text-white p-2 rounded small mb-0"><code>brew install tesseract
+brew install tesseract-lang</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vision & Analysis Setup Instructions -->
+      <div id="ai-setup" class="card card-lipilens p-4 mb-4 border-info">
+        <h4 class="fw-bold mb-3" style="color: var(--brand-navy);">Vision OCR Verification & External Verse Analysis Engine</h4>
+        <p class="small text-muted mb-3">
+          LipiLens features an advanced analysis engine to compare uploaded manuscript/book images against raw Tesseract OCR output and to analyze arbitrary verses outside the library.
+        </p>
+
+        <div class="border rounded p-3 bg-light mb-3">
+          <h6 class="fw-bold text-dark">Linguistic Engine API Configuration:</h6>
+          <p class="small text-muted mb-2">
+            Add your API credentials to your <code>.env</code> file in the LipiLens root directory:
+          </p>
+          <pre class="bg-dark text-white p-3 rounded small mb-2"><code># .env file
+GEMINI_API_KEY=your_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite</code></pre>
+          <p class="small text-muted mb-0">
+            Or set in PowerShell: <code>$env:GEMINI_API_KEY = "your_key_here"</code>
+          </p>
+        </div>
+
+        <div class="border rounded p-3 bg-light">
+          <ul class="small text-muted mb-0 ps-3">
+            <li><strong>Vision Verification:</strong> Automatically checks visible aksharas and suggests fixes for common Devanagari OCR confusion without altering raw output silently.</li>
+            <li><strong>External Verse Analysis:</strong> Provides translation, IAST transliteration, word-by-word analysis, and grammatical notes for verses not present in the local database.</li>
+            <li><strong>Graceful Fallback:</strong> If no API key is supplied, LipiLens operates smoothly in local rule-based mode using Tesseract OCR, the local verse repository, and Pingala prosody rules.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Technology Stack -->
+      <div class="card card-lipilens p-4 mb-4">
+        <h4 class="fw-bold mb-3" style="color: var(--brand-navy);">Technology Architecture</h4>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="p-3 border rounded bg-light">
+              <h6 class="fw-bold text-secondary mb-1">Backend & Database</h6>
+              <p class="small text-muted mb-0">Python 3.11+ with Flask microframework and SQLite database with parameterized queries and foreign-key integrity.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 border rounded bg-light">
+              <h6 class="fw-bold text-secondary mb-1">Image Processing & OCR</h6>
+              <p class="small text-muted mb-0">Pillow for image validation, grayscale conversion, and contrast enhancement; pytesseract wrapper for Devanagari OCR.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 border rounded bg-light">
+              <h6 class="fw-bold text-secondary mb-1">Prosody Analysis</h6>
+              <p class="small text-muted mb-0">Dedicated rule-based Chandas analyzer implementing Pingala's prosodic rules for syllabic weight (Laghu/Guru) and Anushtubh verification.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 border rounded bg-light">
+              <h6 class="fw-bold text-secondary mb-1">Frontend UI</h6>
+              <p class="small text-muted mb-0">Bootstrap 5, CSS3, vanilla JavaScript, responsive layout, accessible interactive syllable badges, and localStorage bookmarks.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Honest Limitations -->
+      <div class="card card-lipilens p-4 mb-4">
+        <h4 class="fw-bold mb-3" style="color: var(--brand-navy);">Design Principles & Honest Limitations</h4>
+        <ul class="small text-muted mb-0 ps-3">
+          <li class="mb-2"><strong>Zero Automated Hallucinations:</strong> The platform explicitly separates verified stored knowledge from automated rule heuristics. We never fabricate machine translations or pretend unindexed verses have authoritative translations.</li>
+          <li class="mb-2"><strong>Draft OCR Model:</strong> OCR output is always treated as an unverified draft. Users are guided to correct recognition errors in the editable text area before analysis.</li>
+          <li class="mb-2"><strong>Sanskrit Sandhi Boundaries:</strong> Sanskrit words regularly coalesce into complex compounds. When input text does not match curated library segmentation, words are looked up conservatively and unknown tokens are reported transparently.</li>
+          <li class="mb-0"><strong>Conservative Meter Scope:</strong> The prosody engine rigorously checks Anushtubh (Shloka) rules and reports syllable metrics. If input does not meet exact rules, it reports "Unable to determine reliably" rather than making false claims.</li>
+        </ul>
+      </div>
+
+      <!-- Attributions -->
+      <div class="card card-lipilens p-4">
+        <h4 class="fw-bold mb-2" style="color: var(--brand-navy);">Attribution & Licensing</h4>
+        <p class="small text-muted mb-0">
+          Curated verses are drawn from classical public-domain Sanskrit literature including the <em>Bhagavad Gita</em>, <em>Isha Upanishad</em>, <em>Hitopadesha</em>, <em>Panchatantra</em>, and <em>Chanakya Niti</em>. English renderings are derived from traditional public-domain translations (such as Swami Swarupananda, 1909) and project-authored scholarly paraphrases.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

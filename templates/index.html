@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}LipiLens — Sanskrit Text Recognition, Translation & Poetry Analysis{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section text-center">
+  <div class="container py-4">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <span class="badge px-3 py-2 rounded-pill mb-3" style="background-color: var(--brand-gold-soft); color: var(--brand-gold-dark); border: 1px solid var(--brand-gold);">
+          Digitize • Decipher • Understand
+        </span>
+        <h1 class="display-4 fw-bold mb-3" style="color: var(--brand-navy); font-family: 'Cinzel', serif;">
+          Digitize & Explore Sanskrit with Confidence
+        </h1>
+        <p class="lead text-muted mb-4 mx-auto" style="max-width: 760px;">
+          LipiLens extracts Devanagari text from scans or images, offers an editable transcription workflow, displays verified verse translations, and performs rule-based poetic-meter (Chandas) analysis.
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+          <a href="{{ url_for('analyze') }}" class="btn btn-gold btn-lg px-4 py-2">
+            Upload Sanskrit Text
+          </a>
+          <a href="{{ url_for('library') }}" class="btn btn-outline-navy btn-lg px-4 py-2">
+            Explore Verse Library
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3-Step Workflow -->
+<section class="py-5" style="background-color: #ffffff; border-bottom: 1px solid var(--border-subtle);">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold" style="color: var(--brand-navy);">How LipiLens Works</h2>
+      <p class="text-muted">A clear, accountable workflow from image to linguistic insight.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4 text-center">
+        <div class="card card-lipilens p-4 h-100">
+          <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px; background-color: var(--brand-gold-soft); color: var(--brand-gold-dark); font-size: 1.5rem; font-weight: 700;">
+            1
+          </div>
+          <h4 class="fw-bold mb-2">Upload or Type</h4>
+          <p class="text-muted small">
+            Upload a clear photo or scan of Devanagari text, or paste your Sanskrit verse directly into our editor.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4 text-center">
+        <div class="card card-lipilens p-4 h-100">
+          <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px; background-color: #e0f2fe; color: #0284c7; font-size: 1.5rem; font-weight: 700;">
+            2
+          </div>
+          <h4 class="fw-bold mb-2">Review & Correct</h4>
+          <p class="text-muted small">
+            Preview the OCR draft in an editable text area. Easily fix any missed matras, conjuncts, or dandas before analysis.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4 text-center">
+        <div class="card card-lipilens p-4 h-100">
+          <div class="mx-auto rounded-circle d-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px; background-color: #ecfdf5; color: #059669; font-size: 1.5rem; font-weight: 700;">
+            3
+          </div>
+          <h4 class="fw-bold mb-2">Understand & Learn</h4>
+          <p class="text-muted small">
+            View verified translations, word breakdowns, and interact with the syllable-level Chandas (meter) visualizer.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Feature Cards -->
+<section class="py-5" style="background-color: var(--bg-primary);">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold" style="color: var(--brand-navy);">Core Capabilities</h2>
+      <p class="text-muted">Built for rigorous Sanskrit learning without automated hallucinations.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="card card-lipilens p-4 h-100">
+          <div class="badge bg-secondary mb-3 align-self-start">OCR Engine</div>
+          <h5 class="fw-bold mb-2">Devanagari OCR</h5>
+          <p class="small text-muted mb-0">
+            Extracts Sanskrit text from printed pages and scans using local Tesseract OCR with automatic image preprocessing.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="card card-lipilens p-4 h-100">
+          <div class="badge bg-success mb-3 align-self-start">Curated Translations</div>
+          <h5 class="fw-bold mb-2">Verified Meanings</h5>
+          <p class="small text-muted mb-0">
+            Access reliable, public-domain translations and simple explanations for known verses from the Gita, Upanishads, and Subhashitas.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="card card-lipilens p-4 h-100">
+          <div class="badge bg-info text-dark mb-3 align-self-start">Linguistics</div>
+          <h5 class="fw-bold mb-2">Word Breakdown</h5>
+          <p class="small text-muted mb-0">
+            Study word-by-word meanings, grammatical cases, and morphological notes with honest distinction between curated and partial entries.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="card card-lipilens p-4 h-100">
+          <div class="badge bg-warning text-dark mb-3 align-self-start">Prosody</div>
+          <h5 class="fw-bold mb-2">Chandas Analyzer</h5>
+          <p class="small text-muted mb-0">
+            Deconstructs verses into syllables (aksharas), determines Laghu/Guru weights using classical Pingala rules, and visualizes meter structure.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Verses -->
+<section class="py-5" style="background-color: #ffffff; border-top: 1px solid var(--border-subtle);">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" style="color: var(--brand-navy);">Featured Verses</h2>
+        <p class="text-muted mb-0">Explore curated classical verses with full analysis.</p>
+      </div>
+      <a href="{{ url_for('library') }}" class="btn btn-sm btn-outline-navy">
+        View All in Library &rarr;
+      </a>
+    </div>
+
+    <div class="row g-4">
+      {% for v in featured_verses %}
+      <div class="col-md-6">
+        <div class="card card-lipilens p-4 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-light text-dark border">{{ v.source_title }} • {{ v.reference }}</span>
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ v.meter }}</span>
+            </div>
+            <p class="sanskrit-text fs-5 fw-bold mb-3" style="color: var(--brand-navy);">
+              {{ v.text_sanskrit }}
+            </p>
+            <p class="text-muted small mb-3">
+              {{ v.translation }}
+            </p>
+          </div>
+          <div class="d-flex gap-2 mt-2">
+            <a href="{{ url_for('verse_detail', verse_id=v.id) }}" class="btn btn-sm btn-gold">
+              Explore Analysis & Meter
+            </a>
+            <button class="btn btn-sm btn-outline-secondary bookmark-btn" data-verse-id="{{ v.id }}" title="Bookmark this verse">
+              <span class="bookmark-label">Save</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
