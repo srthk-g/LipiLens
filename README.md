@@ -238,3 +238,11 @@ All 39 automated tests verify:
 - **Verses & Concepts**: Classical public-domain Sanskrit literature (*Bhagavad Gita*, *Upanishads*, *Hitopadesha*, *Panchatantra*, *Chanakya Niti*, *Pingala's Chandas Shastra*).
 - **Translations**: Traditional public-domain translations (Swami Swarupananda, 1909) and project-authored scholarly paraphrases.
 - **License**: MIT License. Open-source educational project.
+
+## Demo Login
+
+LipiLens currently has **no username/password login requirement** and does not ship with demo user accounts. Open `http://127.0.0.1:5000` after starting the Flask application to explore the verse library, OCR workflow, Sanskrit analysis and quiz.
+
+- No demo email or password is required.
+- AI-powered features require your own privately configured `GEMINI_API_KEY` or `OPENAI_API_KEY`.
+- Never commit API keys or add them to this README.
