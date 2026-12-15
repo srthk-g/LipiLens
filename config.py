@@ -21,7 +21,7 @@ if os.path.exists(env_path):
 
 class Config:
     BASE_DIR = BASE_DIR
-    SECRET_KEY = os.environ.get('SECRET_KEY', 'lipilens-dev-secret-key-change-in-production')
+    SECRET_KEY = os.environ.get('SECRET_KEY') or (None if os.environ.get('FLASK_ENV') == 'production' else os.urandom(32))
     
     # Database
     DATABASE_PATH = os.environ.get(
