@@ -1,5 +1,6 @@
 import os
 import json
+import re
 from flask import (
     Flask, render_template, request, jsonify, redirect, url_for,
     flash, send_from_directory, make_response
@@ -15,6 +16,14 @@ from data.seed_data import seed_database
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if not app.config.get('SECRET_KEY'):
+        raise RuntimeError("SECRET_KEY must be set in production.")
+    app.config.update(
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE='Lax',
+        SESSION_COOKIE_SECURE=os.environ.get('FLASK_ENV') == 'production',
+        PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
+    )
 
     # Initialize repository and services
     repo = VerseRepository(app.config['DATABASE_PATH'])
@@ -115,8 +124,20 @@ def create_app(config_class=Config):
                 'requires_review': True
             }), 400
 
-        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-        if not os.path.exists(filepath):
+        # Only accept server-generated UUID filenames; never trust a client path.
+        if not isinstance(filename, str) or not re.fullmatch(r'[a-f0-9]{32}\\.(png|jpg|jpeg|webp)', filename):
+            return jsonify({
+                'success': False,
+                'error_type': 'invalid_filename',
+                'message': 'Invalid upload reference.',
+                'original_ocr_text': raw_ocr_text,
+                'suggested_text': raw_ocr_text,
+                'requires_review': True
+            }), 400
+
+        upload_root = os.path.realpath(app.config['UPLOAD_FOLDER'])
+        filepath = os.path.realpath(os.path.join(upload_root, filename))
+        if os.path.commonpath([upload_root, filepath]) != upload_root or not os.path.isfile(filepath):
             return jsonify({
                 'success': False,
                 'error_type': 'image_not_found',
@@ -290,4 +311,4 @@ def create_app(config_class=Config):
 
 if __name__ == '__main__':
     app = create_app()
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    app.run(host='127.0.0.1', port=5000, debug=os.environ.get('FLASK_DEBUG') == '1')
