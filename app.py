@@ -125,7 +125,7 @@ def create_app(config_class=Config):
             }), 400
 
         # Only accept server-generated UUID filenames; never trust a client path.
-        if not isinstance(filename, str) or not re.fullmatch(r'[a-f0-9]{32}\\.(png|jpg|jpeg|webp)', filename):
+        if not isinstance(filename, str) or not re.fullmatch(r'[a-f0-9]{32}\.(png|jpg|jpeg|webp)', filename):
             return jsonify({
                 'success': False,
                 'error_type': 'invalid_filename',
